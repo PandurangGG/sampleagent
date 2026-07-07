@@ -1,0 +1,15 @@
+package com.example.sampleagent.dcrm.model;
+
+public enum MessageType {
+    PHASE_TRANSITION_REQUEST,
+    PHASE_TRANSITION_APPROVED,
+    PHASE_TRANSITION_REJECTED,
+    TASK_ASSIGNED,
+    TASK_COMPLETE,
+    ESCALATION,
+    ESCALATION_RESOLVED,
+    REVISION_REQUEST,
+    INFO,
+    ERROR,
+    SYSTEM_ALERT
+}
