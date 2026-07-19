@@ -866,19 +866,19 @@ async function loadAgentsFull() {
     const grid = document.getElementById('at-agents-grid');
     grid.innerHTML = agents.map(a => {
       const active = a.status === 'ACTIVE';
-      const role = AGENT_ROLE[a.agentId] || a.name;
+      const displayName = a.name || AGENT_ROLE[a.agentId] || a.agentId;
       const queueColor = a.queueDepth > 5 ? '#f87171' : a.queueDepth > 0 ? '#fbbf24' : '#475569';
-      const initials = a.agentId || '?';
+      const initials = displayName.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
       return `
         <div class="glass glass-hover rounded-xl p-5 transition-all">
           <div class="flex items-start justify-between mb-4">
             <div class="flex items-center gap-3">
               <div class="w-11 h-11 rounded-xl flex items-center justify-center font-bold text-sm" style="background:${active?'rgba(59,130,246,0.15)':'rgba(30,41,59,0.6)'};color:${active?'#60a5fa':'#475569'}">
-                ${initials.replace('AGT-','')}
+                ${initials}
               </div>
               <div>
-                <div class="text-white font-bold text-sm">${a.agentId}</div>
-                <div class="text-xs mt-0.5" style="color:#475569">${role}</div>
+                <div class="text-white font-bold text-sm">${displayName}</div>
+                <div class="text-xs mt-0.5 font-mono" style="color:#334155">${a.agentId}</div>
               </div>
             </div>
             <div class="flex items-center gap-1.5 pt-0.5">
