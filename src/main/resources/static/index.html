@@ -656,7 +656,10 @@ async function loadConcerns() {
     document.getElementById('grid-count-badge').textContent = result.pagination.totalCount + ' total';
     renderTable(result.data);
     renderPagination(result.pagination);
-  } catch(e) { console.warn('Concerns:', e); }
+  } catch(e) {
+    document.getElementById('concerns-tbody').innerHTML = `<tr><td colspan="10" class="text-center py-8 text-xs" style="color:#ef4444">Failed to load: ${e.message}</td></tr>`;
+    console.error('Concerns:', e);
+  }
 }
 
 function renderTable(rows) {
@@ -795,18 +798,22 @@ async function loadConcernsFull() {
   if (ctFilters.priority)    params.set('priority', ctFilters.priority);
   if (ctFilters.agingStatus) params.set('agingStatus', ctFilters.agingStatus);
   if (ctFilters.search)      params.set('search', ctFilters.search);
+  const tbody = document.getElementById('ct-concerns-tbody');
+  tbody.innerHTML = `<tr><td colspan="10" class="text-center py-8 text-xs" style="color:#475569">Loading…</td></tr>`;
   try {
     const result = await api('/api/v1/concerns?' + params);
     document.getElementById('ct-grid-count-badge').textContent = result.pagination.totalCount + ' total';
     document.getElementById('ct-total-badge').textContent = result.pagination.totalCount + ' total';
-    const tbody = document.getElementById('ct-concerns-tbody');
     if (!result.data || result.data.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="10" class="text-center py-10 text-xs" style="color:#334155">No concerns match.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="10" class="text-center py-10 text-xs" style="color:#334155">No concerns match the current filters.</td></tr>`;
     } else {
       tbody.innerHTML = result.data.map(c => buildConcernRow(c)).join('');
     }
     ctRenderPagination(result.pagination);
-  } catch(e) { console.warn('ConcernsFull:', e); }
+  } catch(e) {
+    tbody.innerHTML = `<tr><td colspan="10" class="text-center py-8 text-xs" style="color:#ef4444">Failed to load: ${e.message}</td></tr>`;
+    console.error('ConcernsFull:', e);
+  }
 }
 
 function ctRenderPagination(p) {
@@ -829,15 +836,38 @@ function ctRenderPagination(p) {
   ctrl.appendChild(mkBtn('Next →', p.page >= p.totalPages-1, () => { ctPage++; loadConcernsFull(); }));
 }
 
+function ctHighlightFilters() {
+  ['ct-filter-phase','ct-filter-priority','ct-filter-aging'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el.value) {
+      el.style.borderColor = 'rgba(59,130,246,0.8)';
+      el.style.background  = '#0a1a3d';
+      el.style.color       = '#93c5fd';
+    } else {
+      el.style.borderColor = 'rgba(59,130,246,0.2)';
+      el.style.background  = '#0f1f3d';
+      el.style.color       = '';
+    }
+  });
+}
+
 function ctApplyFilters() {
-  ctFilters.phase      = document.getElementById('ct-filter-phase').value;
-  ctFilters.priority   = document.getElementById('ct-filter-priority').value;
+  ctFilters.phase       = document.getElementById('ct-filter-phase').value;
+  ctFilters.priority    = document.getElementById('ct-filter-priority').value;
   ctFilters.agingStatus = document.getElementById('ct-filter-aging').value;
-  ctPage = 0; loadConcernsFull();
+  ctHighlightFilters();
+  ctPage = 0;
+  loadConcernsFull();
 }
 
 function ctClearFilters() {
-  ['ct-filter-phase','ct-filter-priority','ct-filter-aging'].forEach(id => document.getElementById(id).value = '');
+  ['ct-filter-phase','ct-filter-priority','ct-filter-aging'].forEach(id => {
+    const el = document.getElementById(id);
+    el.value = '';
+    el.style.borderColor = 'rgba(59,130,246,0.2)';
+    el.style.background  = '#0f1f3d';
+    el.style.color       = '';
+  });
   document.getElementById('ct-filter-search').value = '';
   ctFilters = {}; ctPage = 0; loadConcernsFull();
 }
