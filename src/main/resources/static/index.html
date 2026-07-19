@@ -21,22 +21,16 @@
   </script>
   <style>
     body { background: #060d1f; font-family: 'Inter', sans-serif; }
-
-    /* Scrollbars */
     ::-webkit-scrollbar { width: 4px; height: 4px; }
     ::-webkit-scrollbar-track { background: #0f172a; }
     ::-webkit-scrollbar-thumb { background: #1e40af44; border-radius: 4px; }
     ::-webkit-scrollbar-thumb:hover { background: #3b82f6aa; }
-
-    /* Glass cards */
     .glass {
       background: linear-gradient(135deg, rgba(15,23,42,0.95) 0%, rgba(17,24,39,0.98) 100%);
       border: 1px solid rgba(59,130,246,0.12);
       backdrop-filter: blur(16px);
     }
     .glass-hover:hover { border-color: rgba(59,130,246,0.35); box-shadow: 0 0 20px rgba(59,130,246,0.08); }
-
-    /* KPI cards */
     .kpi-card {
       background: linear-gradient(145deg, #0f172a 0%, #111827 100%);
       border: 1px solid rgba(59,130,246,0.15);
@@ -53,45 +47,32 @@
       opacity: 0.7;
     }
     .kpi-card:hover { transform: translateY(-2px); border-color: rgba(59,130,246,0.35); box-shadow: 0 8px 32px rgba(0,0,0,0.4); }
-
-    /* Phase bars */
     .phase-bar-fill { transition: width 1.2s cubic-bezier(0.4,0,0.2,1); }
-
-    /* Table rows */
     .concern-row { transition: background 0.15s ease; }
     .concern-row:hover { background: rgba(59,130,246,0.06); }
-
-    /* Badges */
     .badge { display:inline-flex; align-items:center; padding:2px 8px; border-radius:4px; font-size:11px; font-weight:600; letter-spacing:.02em; }
-
-    /* Streaming text */
     @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
     .cursor { animation: blink 1s step-end infinite; display:inline-block; width:8px; height:14px; background:#3b82f6; margin-left:2px; vertical-align:text-bottom; border-radius:1px; }
     @keyframes slideIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
     .slide-in { animation: slideIn 0.3s ease forwards; }
-
-    /* Tool call highlight */
     .tool-call { background: rgba(99,102,241,0.1); border-left: 2px solid #6366f1; padding: 6px 10px; margin: 4px 0; border-radius: 0 4px 4px 0; font-family: monospace; font-size: 12px; color: #a5b4fc; }
-
-    /* Pulse dot */
     @keyframes pulse-ring { 0%{transform:scale(1);opacity:0.8} 100%{transform:scale(2.5);opacity:0} }
     .pulse-dot::after { content:''; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:100%; height:100%; border-radius:50%; background:currentColor; animation: pulse-ring 1.5s ease-out infinite; }
     .pulse-dot { position: relative; }
-
-    /* Nav glow */
     .nav-glow { box-shadow: 0 1px 0 rgba(59,130,246,0.15), 0 4px 32px rgba(0,0,0,0.5); }
-
-    /* Hexagon */
-    .hex { clip-path: polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%); }
-
-    /* Concern detail modal body markdown-ish */
     .analysis-body { color: #cbd5e1; line-height: 1.7; font-size: 13px; }
     .analysis-body strong { color: #e2e8f0; }
+    .nav-tab { padding: 6px 12px; font-size: 12px; border-radius: 6px; transition: all 0.15s; cursor: pointer; border: none; background: transparent; }
+    .nav-tab.active { color: #fff; background: rgba(59,130,246,0.18); }
+    .nav-tab:not(.active) { color: #64748b; }
+    .nav-tab:not(.active):hover { color: #cbd5e1; background: rgba(30,41,59,0.6); }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
   </style>
 </head>
 <body class="min-h-screen text-slate-100">
 
-<!-- ─────────────────────────── NAVIGATION ─────────────────────────────── -->
+<!-- NAVIGATION -->
 <nav class="sticky top-0 z-50 nav-glow" style="background:rgba(6,13,31,0.97);border-bottom:1px solid rgba(59,130,246,0.12)">
   <div class="flex items-center justify-between px-6 py-3">
     <div class="flex items-center gap-4">
@@ -103,10 +84,10 @@
         </div>
       </div>
       <div class="hidden md:flex items-center gap-1 ml-4">
-        <button class="px-3 py-1.5 text-xs text-slate-300 hover:text-white hover:bg-slate-800 rounded-md transition-colors">Dashboard</button>
-        <button class="px-3 py-1.5 text-xs text-slate-500 hover:text-white hover:bg-slate-800 rounded-md transition-colors">Concerns</button>
-        <button class="px-3 py-1.5 text-xs text-slate-500 hover:text-white hover:bg-slate-800 rounded-md transition-colors">Agents</button>
-        <button class="px-3 py-1.5 text-xs text-slate-500 hover:text-white hover:bg-slate-800 rounded-md transition-colors">Analytics</button>
+        <button id="nav-dashboard"  class="nav-tab active"  onclick="showTab('dashboard')">Dashboard</button>
+        <button id="nav-concerns"   class="nav-tab"         onclick="showTab('concerns')">Concerns</button>
+        <button id="nav-agents"     class="nav-tab"         onclick="showTab('agents')">Agents</button>
+        <button id="nav-analytics"  class="nav-tab"         onclick="showTab('analytics')">Analytics</button>
       </div>
     </div>
     <div class="flex items-center gap-3">
@@ -122,20 +103,18 @@
   </div>
 </nav>
 
-<!-- ─────────────────────────── MAIN CONTENT ─────────────────────────────── -->
-<div class="px-6 py-5 space-y-5 max-w-screen-2xl mx-auto">
+<!-- ══════════════════════════════════════════════════════════
+     TAB: DASHBOARD
+══════════════════════════════════════════════════════════ -->
+<div id="tab-dashboard" class="tab-pane active px-6 py-5 space-y-5 max-w-screen-2xl mx-auto">
 
   <!-- KPI CARDS -->
   <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-
-    <!-- Pending Data Concerns -->
     <div class="kpi-card rounded-xl p-5 cursor-pointer glass-hover" style="--accent:linear-gradient(90deg,#3b82f6,#6366f1)" onclick="filterByPhase('')">
       <div class="flex items-start justify-between mb-3">
         <p class="text-xs font-semibold uppercase tracking-widest" style="color:#64748b">Pending Data Concerns</p>
         <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background:rgba(59,130,246,0.12)">
-          <svg class="w-4.5 h-4.5" style="color:#3b82f6;width:18px;height:18px" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
-          </svg>
+          <svg style="color:#3b82f6;width:18px;height:18px" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
         </div>
       </div>
       <p id="kpi-pending" class="text-4xl font-extrabold text-white tracking-tight">—</p>
@@ -145,43 +124,31 @@
         <span id="kpi-warning" class="text-xs font-medium" style="color:#fbbf24">— warning</span>
       </div>
     </div>
-
-    <!-- Pending Subtasks -->
     <div class="kpi-card rounded-xl p-5 cursor-pointer glass-hover" style="--accent:linear-gradient(90deg,#8b5cf6,#a855f7)">
       <div class="flex items-start justify-between mb-3">
         <p class="text-xs font-semibold uppercase tracking-widest" style="color:#64748b">Pending Subtasks</p>
         <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background:rgba(139,92,246,0.12)">
-          <svg style="color:#8b5cf6;width:18px;height:18px" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-          </svg>
+          <svg style="color:#8b5cf6;width:18px;height:18px" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
         </div>
       </div>
       <p id="kpi-subtasks" class="text-4xl font-extrabold text-white tracking-tight">—</p>
       <p class="mt-3 text-xs" style="color:#475569">Open + in-progress tasks</p>
     </div>
-
-    <!-- Pending Actions -->
     <div class="kpi-card rounded-xl p-5 cursor-pointer glass-hover" style="--accent:linear-gradient(90deg,#f59e0b,#ef4444)">
       <div class="flex items-start justify-between mb-3">
         <p class="text-xs font-semibold uppercase tracking-widest" style="color:#64748b">Pending Actions</p>
         <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background:rgba(245,158,11,0.12)">
-          <svg style="color:#f59e0b;width:18px;height:18px" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-          </svg>
+          <svg style="color:#f59e0b;width:18px;height:18px" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
         </div>
       </div>
       <p id="kpi-actions" class="text-4xl font-extrabold text-white tracking-tight">—</p>
       <p id="kpi-sla-rate" class="mt-3 text-xs" style="color:#475569">SLA breach rate: —</p>
     </div>
-
-    <!-- Closed Data Concerns -->
     <div class="kpi-card rounded-xl p-5 cursor-pointer glass-hover" style="--accent:linear-gradient(90deg,#10b981,#059669)">
       <div class="flex items-start justify-between mb-3">
         <p class="text-xs font-semibold uppercase tracking-widest" style="color:#64748b">Closed Data Concerns</p>
         <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background:rgba(16,185,129,0.12)">
-          <svg style="color:#10b981;width:18px;height:18px" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
-          </svg>
+          <svg style="color:#10b981;width:18px;height:18px" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
         </div>
       </div>
       <p id="kpi-closed" class="text-4xl font-extrabold text-white tracking-tight">—</p>
@@ -189,10 +156,8 @@
     </div>
   </div>
 
-  <!-- MIDDLE ROW: Phase Chart + Agent Status -->
+  <!-- PHASE CHART + AGENT PANEL -->
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-
-    <!-- Phase Distribution Chart -->
     <div class="lg:col-span-2 glass rounded-xl p-5">
       <div class="flex items-center justify-between mb-5">
         <div>
@@ -205,8 +170,6 @@
         <div class="text-center py-6 text-xs" style="color:#334155">Loading phase data…</div>
       </div>
     </div>
-
-    <!-- Agent Status Panel -->
     <div class="glass rounded-xl p-5">
       <div class="flex items-center justify-between mb-5">
         <div>
@@ -223,7 +186,6 @@
 
   <!-- CONCERNS GRID -->
   <div class="glass rounded-xl overflow-hidden">
-    <!-- Grid Toolbar -->
     <div class="px-5 py-4 flex items-center justify-between flex-wrap gap-3" style="border-bottom:1px solid rgba(59,130,246,0.1)">
       <div class="flex items-center gap-3">
         <h2 class="text-white font-semibold text-sm">Data Concerns</h2>
@@ -260,13 +222,9 @@
             style="background:#0f1f3d;border:1px solid rgba(59,130,246,0.2)"/>
           <svg class="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
         </div>
-        <button onclick="clearFilters()" class="text-xs px-3 py-1.5 rounded-lg font-medium transition-colors" style="background:rgba(30,64,175,0.2);color:#93c5fd;border:1px solid rgba(59,130,246,0.2)" onmouseover="this.style.background='rgba(30,64,175,0.4)'" onmouseout="this.style.background='rgba(30,64,175,0.2)'">
-          ✕ Clear
-        </button>
+        <button onclick="clearFilters()" class="text-xs px-3 py-1.5 rounded-lg font-medium transition-colors" style="background:rgba(30,64,175,0.2);color:#93c5fd;border:1px solid rgba(59,130,246,0.2)" onmouseover="this.style.background='rgba(30,64,175,0.4)'" onmouseout="this.style.background='rgba(30,64,175,0.2)'">✕ Clear</button>
       </div>
     </div>
-
-    <!-- Table -->
     <div class="overflow-x-auto">
       <table class="w-full text-xs">
         <thead>
@@ -288,8 +246,6 @@
         </tbody>
       </table>
     </div>
-
-    <!-- Pagination -->
     <div class="px-5 py-3 flex items-center justify-between text-xs" style="border-top:1px solid rgba(59,130,246,0.1)">
       <span id="pagination-info" style="color:#475569">Loading…</span>
       <div id="pagination-controls" class="flex items-center gap-1"></div>
@@ -309,14 +265,182 @@
       <div class="text-center py-4 text-xs" style="color:#334155">No agent messages yet. Click <strong class="text-blue-400">▶ Analyze</strong> on a concern to start.</div>
     </div>
   </div>
+</div>
 
-</div><!-- /main -->
+<!-- ══════════════════════════════════════════════════════════
+     TAB: CONCERNS
+══════════════════════════════════════════════════════════ -->
+<div id="tab-concerns" class="tab-pane px-6 py-5 max-w-screen-2xl mx-auto space-y-4">
+  <div class="flex items-center justify-between">
+    <div>
+      <h1 class="text-white font-bold text-lg">Data Concerns</h1>
+      <p class="text-xs mt-0.5" style="color:#475569">Full registry of all data concerns across the lifecycle</p>
+    </div>
+    <span id="ct-total-badge" class="text-xs font-semibold px-3 py-1.5 rounded-full" style="background:rgba(59,130,246,0.12);color:#60a5fa">— total</span>
+  </div>
 
-<!-- ─────────────────────────── ANALYSIS MODAL ─────────────────────────────── -->
+  <div class="glass rounded-xl overflow-hidden">
+    <div class="px-5 py-4 flex items-center justify-between flex-wrap gap-3" style="border-bottom:1px solid rgba(59,130,246,0.1)">
+      <div class="flex items-center gap-3">
+        <h2 class="text-white font-semibold text-sm">All Concerns</h2>
+        <span id="ct-grid-count-badge" class="text-xs px-2 py-0.5 rounded-full" style="background:rgba(59,130,246,0.1);color:#93c5fd">—</span>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <select id="ct-filter-phase" onchange="ctApplyFilters()" class="text-xs rounded-lg px-2.5 py-1.5 text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500" style="background:#0f1f3d;border:1px solid rgba(59,130,246,0.2)">
+          <option value="">All Phases</option>
+          <option value="INTAKE">Intake</option>
+          <option value="RCA">RCA</option>
+          <option value="IMPACT_ASSESSMENT">Impact Assessment</option>
+          <option value="REMEDIATION">Remediation</option>
+          <option value="HISTORICAL_REMEDIATION">Historical Remediation</option>
+          <option value="DISPOSITION">Disposition</option>
+          <option value="CLOSURE_REVIEW">Closure Review</option>
+          <option value="CLOSED">Closed</option>
+        </select>
+        <select id="ct-filter-priority" onchange="ctApplyFilters()" class="text-xs rounded-lg px-2.5 py-1.5 text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500" style="background:#0f1f3d;border:1px solid rgba(59,130,246,0.2)">
+          <option value="">All Priorities</option>
+          <option value="P1">P1 · Critical</option>
+          <option value="P2">P2 · High</option>
+          <option value="P3">P3 · Medium</option>
+          <option value="P4">P4 · Low</option>
+        </select>
+        <select id="ct-filter-aging" onchange="ctApplyFilters()" class="text-xs rounded-lg px-2.5 py-1.5 text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500" style="background:#0f1f3d;border:1px solid rgba(59,130,246,0.2)">
+          <option value="">All Aging</option>
+          <option value="CRITICAL">⬡ Critical</option>
+          <option value="WARNING">△ Warning</option>
+          <option value="HEALTHY">✓ Healthy</option>
+        </select>
+        <div class="relative">
+          <input id="ct-filter-search" type="text" placeholder="Search ID or title…" onkeyup="ctDebounceSearch()"
+            class="text-xs rounded-lg pl-7 pr-3 py-1.5 text-slate-200 placeholder-slate-600 focus:outline-none focus:ring-1 focus:ring-blue-500 w-44"
+            style="background:#0f1f3d;border:1px solid rgba(59,130,246,0.2)"/>
+          <svg class="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        </div>
+        <button onclick="ctClearFilters()" class="text-xs px-3 py-1.5 rounded-lg font-medium transition-colors" style="background:rgba(30,64,175,0.2);color:#93c5fd;border:1px solid rgba(59,130,246,0.2)" onmouseover="this.style.background='rgba(30,64,175,0.4)'" onmouseout="this.style.background='rgba(30,64,175,0.2)'">✕ Clear</button>
+      </div>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-xs">
+        <thead>
+          <tr style="border-bottom:1px solid rgba(59,130,246,0.1)">
+            <th class="px-4 py-3 text-left w-8" style="color:#334155">⬡</th>
+            <th class="px-4 py-3 text-left font-semibold tracking-wider uppercase" style="color:#475569;font-size:10px">ID</th>
+            <th class="px-4 py-3 text-left font-semibold tracking-wider uppercase" style="color:#475569;font-size:10px">Title</th>
+            <th class="px-4 py-3 text-left font-semibold tracking-wider uppercase" style="color:#475569;font-size:10px">Phase</th>
+            <th class="px-4 py-3 text-left font-semibold tracking-wider uppercase" style="color:#475569;font-size:10px">Sub Phase</th>
+            <th class="px-4 py-3 text-left font-semibold tracking-wider uppercase" style="color:#475569;font-size:10px">Priority</th>
+            <th class="px-4 py-3 text-left font-semibold tracking-wider uppercase" style="color:#475569;font-size:10px">Domain</th>
+            <th class="px-4 py-3 text-left font-semibold tracking-wider uppercase" style="color:#475569;font-size:10px">Assignment</th>
+            <th class="px-4 py-3 text-left font-semibold tracking-wider uppercase" style="color:#475569;font-size:10px">Aging</th>
+            <th class="px-4 py-3 text-center font-semibold tracking-wider uppercase" style="color:#475569;font-size:10px">Action</th>
+          </tr>
+        </thead>
+        <tbody id="ct-concerns-tbody">
+          <tr><td colspan="10" class="text-center py-10 text-sm" style="color:#334155">Loading concerns…</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="px-5 py-3 flex items-center justify-between text-xs" style="border-top:1px solid rgba(59,130,246,0.1)">
+      <span id="ct-pagination-info" style="color:#475569">Loading…</span>
+      <div id="ct-pagination-controls" class="flex items-center gap-1"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TAB: AGENTS
+══════════════════════════════════════════════════════════ -->
+<div id="tab-agents" class="tab-pane px-6 py-5 max-w-screen-2xl mx-auto space-y-5">
+  <div class="flex items-center justify-between">
+    <div>
+      <h1 class="text-white font-bold text-lg">AI Agent Registry</h1>
+      <p class="text-xs mt-0.5" style="color:#475569">Real-time status of all DCRM AI agents</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <span id="at-active-count" class="text-xs font-semibold px-3 py-1.5 rounded-full" style="background:rgba(16,185,129,0.1);color:#34d399">— active</span>
+      <button onclick="loadAgentsFull()" class="px-3 py-1.5 text-xs font-medium rounded-md text-blue-300 hover:text-white hover:bg-blue-900/40 transition-colors border border-blue-800/50">↻ Refresh</button>
+    </div>
+  </div>
+
+  <div id="at-agents-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    <div class="glass rounded-xl p-5 text-center text-xs" style="color:#334155">Loading agents…</div>
+  </div>
+
+  <div class="glass rounded-xl p-5">
+    <div class="flex items-center justify-between mb-4">
+      <div class="flex items-center gap-3">
+        <h2 class="text-white font-semibold text-sm">Agent Message Bus</h2>
+        <div class="w-2 h-2 rounded-full bg-blue-400 pulse-dot"></div>
+      </div>
+      <button onclick="loadAgentsFull()" class="text-xs transition-colors" style="color:#475569" onmouseover="this.style.color='#94a3b8'" onmouseout="this.style.color='#475569'">↻ Refresh</button>
+    </div>
+    <div id="at-agent-log" class="space-y-1 max-h-80 overflow-y-auto font-mono">
+      <div class="text-center py-4 text-xs" style="color:#334155">No messages yet.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TAB: ANALYTICS
+══════════════════════════════════════════════════════════ -->
+<div id="tab-analytics" class="tab-pane px-6 py-5 max-w-screen-2xl mx-auto space-y-5">
+  <div class="flex items-center justify-between">
+    <div>
+      <h1 class="text-white font-bold text-lg">Analytics</h1>
+      <p class="text-xs mt-0.5" style="color:#475569">Data quality and governance metrics overview</p>
+    </div>
+    <button onclick="loadAnalytics()" class="px-3 py-1.5 text-xs font-medium rounded-md text-blue-300 hover:text-white hover:bg-blue-900/40 transition-colors border border-blue-800/50">↻ Refresh</button>
+  </div>
+
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+    <div class="kpi-card rounded-xl p-4" style="--accent:linear-gradient(90deg,#f87171,#ef4444)">
+      <p class="text-xs font-semibold uppercase tracking-widest mb-2" style="color:#64748b">Critical Aging</p>
+      <p id="an-critical" class="text-3xl font-extrabold text-white">—</p>
+      <p class="mt-2 text-xs" style="color:#475569">Concerns &gt;30 days old</p>
+    </div>
+    <div class="kpi-card rounded-xl p-4" style="--accent:linear-gradient(90deg,#fbbf24,#f59e0b)">
+      <p class="text-xs font-semibold uppercase tracking-widest mb-2" style="color:#64748b">Warning Aging</p>
+      <p id="an-warning" class="text-3xl font-extrabold text-white">—</p>
+      <p class="mt-2 text-xs" style="color:#475569">Concerns 15–30 days</p>
+    </div>
+    <div class="kpi-card rounded-xl p-4" style="--accent:linear-gradient(90deg,#3b82f6,#6366f1)">
+      <p class="text-xs font-semibold uppercase tracking-widest mb-2" style="color:#64748b">SLA Breach Rate</p>
+      <p id="an-sla" class="text-3xl font-extrabold text-white">—%</p>
+      <p class="mt-2 text-xs" style="color:#475569">Last 7 days</p>
+    </div>
+    <div class="kpi-card rounded-xl p-4" style="--accent:linear-gradient(90deg,#10b981,#059669)">
+      <p class="text-xs font-semibold uppercase tracking-widest mb-2" style="color:#64748b">Avg Cycle Time</p>
+      <p id="an-cycle" class="text-3xl font-extrabold text-white">—</p>
+      <p class="mt-2 text-xs" style="color:#475569">Days to resolution</p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <div class="glass rounded-xl p-5">
+      <h2 class="text-white font-semibold text-sm mb-5">Phase Distribution</h2>
+      <div id="an-phase-chart" class="space-y-3">
+        <div class="text-center py-6 text-xs" style="color:#334155">Loading…</div>
+      </div>
+    </div>
+    <div class="glass rounded-xl p-5">
+      <h2 class="text-white font-semibold text-sm mb-5">Priority Breakdown</h2>
+      <div id="an-priority-chart" class="space-y-3">
+        <div class="text-center py-6 text-xs" style="color:#334155">Loading…</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="glass rounded-xl p-5">
+    <h2 class="text-white font-semibold text-sm mb-5">Aging Status Breakdown</h2>
+    <div id="an-aging-chart" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     ANALYSIS MODAL
+══════════════════════════════════════════════════════════ -->
 <div id="modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background:rgba(0,0,0,0.75);backdrop-filter:blur(8px)">
   <div class="w-full max-w-3xl max-h-[85vh] flex flex-col rounded-2xl shadow-2xl slide-in" style="background:#080f24;border:1px solid rgba(59,130,246,0.25)">
-
-    <!-- Modal Header -->
     <div class="px-6 py-4 flex items-center justify-between flex-shrink-0" style="border-bottom:1px solid rgba(59,130,246,0.12)">
       <div>
         <div class="flex items-center gap-2.5">
@@ -330,72 +454,57 @@
         <button onclick="closeModal()" class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-500 hover:text-white hover:bg-slate-800 transition-colors text-lg leading-none">×</button>
       </div>
     </div>
-
-    <!-- Modal Body -->
     <div class="flex-1 overflow-y-auto p-6" id="modal-scroll">
       <div id="modal-output" class="analysis-body whitespace-pre-wrap"></div>
       <span id="modal-cursor" class="cursor"></span>
     </div>
-
-    <!-- Modal Footer (hidden until done) -->
     <div id="modal-footer" class="hidden px-6 py-4 flex items-center justify-between flex-shrink-0" style="border-top:1px solid rgba(59,130,246,0.12)">
       <span id="modal-footer-text" class="text-xs" style="color:#475569">Analysis complete. Dashboard refreshed.</span>
-      <button onclick="closeModal()" class="px-4 py-2 rounded-lg text-xs font-semibold text-white transition-colors" style="background:linear-gradient(135deg,#1d4ed8,#4f46e5)" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">
-        Close
-      </button>
+      <button onclick="closeModal()" class="px-4 py-2 rounded-lg text-xs font-semibold text-white transition-colors" style="background:linear-gradient(135deg,#1d4ed8,#4f46e5)">Close</button>
     </div>
   </div>
 </div>
 
-<!-- ─────────────────────────── JAVASCRIPT ─────────────────────────────── -->
+<!-- ══════════════════════════════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════════════════════════════ -->
 <script>
-// ── Constants ──────────────────────────────────────────────────────────────
+// ── Constants ─────────────────────────────────────────────────────────────────
 const PHASE_COLORS = {
-  'Intake':                        '#2196F3',
-  'RCA':                           '#3949AB',
-  'Impact Assessment':             '#00BCD4',
-  'Remediation':                   '#00897B',
-  'Historical Impact Remediation': '#78909C',
-  'Disposition':                   '#66BB6A',
-  'Closure Review':                '#C6E84F',
-  'INTAKE':                        '#2196F3',
-  'RCA_ENUM':                      '#3949AB',
-  'IMPACT_ASSESSMENT':             '#00BCD4',
-  'REMEDIATION':                   '#00897B',
-  'HISTORICAL_REMEDIATION':        '#78909C',
-  'DISPOSITION':                   '#66BB6A',
-  'CLOSURE_REVIEW':                '#C6E84F',
-  'CLOSED':                        '#475569',
+  'Intake':'#2196F3','RCA':'#3949AB','Impact Assessment':'#00BCD4',
+  'Remediation':'#00897B','Historical Impact Remediation':'#78909C',
+  'Disposition':'#66BB6A','Closure Review':'#C6E84F',
+  'INTAKE':'#2196F3','RCA_ENUM':'#3949AB','IMPACT_ASSESSMENT':'#00BCD4',
+  'REMEDIATION':'#00897B','HISTORICAL_REMEDIATION':'#78909C',
+  'DISPOSITION':'#66BB6A','CLOSURE_REVIEW':'#C6E84F','CLOSED':'#475569',
 };
-
 const PHASE_LABELS = {
-  'INTAKE':'Intake', 'RCA':'RCA', 'IMPACT_ASSESSMENT':'Impact Assessment',
-  'REMEDIATION':'Remediation', 'HISTORICAL_REMEDIATION':'Historical Impact Remediation',
-  'DISPOSITION':'Disposition', 'CLOSURE_REVIEW':'Closure Review', 'CLOSED':'Closed',
+  'INTAKE':'Intake','RCA':'RCA','IMPACT_ASSESSMENT':'Impact Assessment',
+  'REMEDIATION':'Remediation','HISTORICAL_REMEDIATION':'Historical Impact Remediation',
+  'DISPOSITION':'Disposition','CLOSURE_REVIEW':'Closure Review','CLOSED':'Closed',
 };
-
 const SUBPHASE_LABELS = {
-  'SCREEN':'Screen', 'SCREEN_RETURNED':'Screen Returned',
-  'RCA_IN_PROGRESS':'RCA In Progress', 'RCA_REVIEW':'RCA Under Review',
-  'IA_IN_PROGRESS':'IA In Progress', 'IA_APPROVED':'IA Approved',
-  'PLAN_CREATION':'Plan Creation', 'IN_EXECUTION':'In Execution', 'VERIFICATION':'Verification',
-  'UNDER_REVIEW':'Under Review', 'ACCEPTED':'Accepted', 'REJECTED':'Rejected',
-  'WAIVER_PENDING':'Waiver Pending', 'FINAL_REVIEW':'Final Review', 'CLOSED':'Closed',
+  'SCREEN':'Screen','SCREEN_RETURNED':'Screen Returned',
+  'RCA_IN_PROGRESS':'RCA In Progress','RCA_REVIEW':'RCA Under Review',
+  'IA_IN_PROGRESS':'IA In Progress','IA_APPROVED':'IA Approved',
+  'PLAN_CREATION':'Plan Creation','IN_EXECUTION':'In Execution','VERIFICATION':'Verification',
+  'UNDER_REVIEW':'Under Review','ACCEPTED':'Accepted','REJECTED':'Rejected',
+  'WAIVER_PENDING':'Waiver Pending','FINAL_REVIEW':'Final Review','CLOSED':'Closed',
 };
-
 const MSG_TYPE_COLORS = {
-  'PHASE_TRANSITION_REQUEST':'#60a5fa',
-  'PHASE_TRANSITION_APPROVED':'#34d399',
-  'PHASE_TRANSITION_REJECTED':'#f87171',
-  'ESCALATION':'#f87171',
-  'REVISION_REQUEST':'#fbbf24',
-  'TASK_COMPLETE':'#34d399',
-  'INFO':'#64748b',
-  'ERROR':'#f87171',
-  'SYSTEM_ALERT':'#fbbf24',
+  'PHASE_TRANSITION_REQUEST':'#60a5fa','PHASE_TRANSITION_APPROVED':'#34d399',
+  'PHASE_TRANSITION_REJECTED':'#f87171','ESCALATION':'#f87171',
+  'REVISION_REQUEST':'#fbbf24','TASK_COMPLETE':'#34d399',
+  'INFO':'#64748b','ERROR':'#f87171','SYSTEM_ALERT':'#fbbf24',
+};
+const AGENT_ROLE = {
+  'AGT-001':'Orchestrator','AGT-002':'Intake Screening','AGT-003':'Root Cause Analysis',
+  'AGT-004':'Impact Assessment','AGT-005':'Remediation Planner','AGT-006':'Audit Logger',
+  'AGT-007':'Compliance Checker','AGT-008':'Quality Verifier','AGT-009':'Notifier',
+  'AGT-010':'Reporting','AGT-011':'Security Review',
 };
 
-// ── State ──────────────────────────────────────────────────────────────────
+// ── Dashboard State ────────────────────────────────────────────────────────────
 let currentPage = 0;
 let currentFilters = {};
 let activePhaseFilter = '';
@@ -403,8 +512,24 @@ let searchTimer = null;
 let currentSSE = null;
 let cachedPhaseData = {};
 let isRunning = false;
+let activeTab = 'dashboard';
 
-// ── Boot ───────────────────────────────────────────────────────────────────
+// ── Tab Management ─────────────────────────────────────────────────────────────
+function showTab(name) {
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  ['dashboard','concerns','agents','analytics'].forEach(t => {
+    const btn = document.getElementById('nav-' + t);
+    if (t === name) btn.classList.add('active');
+    else btn.classList.remove('active');
+  });
+  activeTab = name;
+  if (name === 'concerns') loadConcernsFull();
+  else if (name === 'agents') loadAgentsFull();
+  else if (name === 'analytics') loadAnalytics();
+}
+
+// ── Boot ───────────────────────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
   refreshAll();
   setInterval(refreshAll, 30000);
@@ -415,9 +540,12 @@ async function refreshAll() {
   const t = new Date();
   document.getElementById('last-updated').textContent =
     'Updated ' + t.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+  if (activeTab === 'concerns') loadConcernsFull();
+  else if (activeTab === 'agents') loadAgentsFull();
+  else if (activeTab === 'analytics') loadAnalytics();
 }
 
-// ── KPI Metrics ────────────────────────────────────────────────────────────
+// ── KPI Metrics ────────────────────────────────────────────────────────────────
 async function loadMetrics() {
   try {
     const d = await api('/api/v1/dashboard/metrics');
@@ -432,50 +560,44 @@ async function loadMetrics() {
   } catch(e) { console.warn('Metrics:', e); }
 }
 
-// ── Phase Distribution Chart ───────────────────────────────────────────────
+// ── Phase Chart (Dashboard) ────────────────────────────────────────────────────
 async function loadPhaseChart() {
   try {
     cachedPhaseData = await api('/api/v1/dashboard/phase-distribution');
     renderPhaseChart(cachedPhaseData);
-    const total = Object.values(cachedPhaseData).reduce((s, v) => s + v, 0);
+    const total = Object.values(cachedPhaseData).reduce((s,v) => s+v, 0);
     document.getElementById('total-active-badge').textContent = total + ' concerns';
   } catch(e) { console.warn('Phase chart:', e); }
 }
 
 function renderPhaseChart(dist) {
   const max = Math.max(...Object.values(dist), 1);
-  const total = Object.values(dist).reduce((s, v) => s + v, 0);
+  const total = Object.values(dist).reduce((s,v) => s+v, 0);
   const el = document.getElementById('phase-chart');
   el.innerHTML = '';
-
   Object.entries(dist).forEach(([phase, count]) => {
     const color = PHASE_COLORS[phase] || '#475569';
-    const pct = total > 0 ? Math.round((count / total) * 100) : 0;
-    const barPct = max > 0 ? (count / max) * 100 : 0;
-    const phaseKey = phase.toUpperCase().replace(/ /g, '_').replace('HISTORICAL_IMPACT_', 'HISTORICAL_');
+    const pct = total > 0 ? Math.round((count/total)*100) : 0;
+    const barPct = max > 0 ? (count/max)*100 : 0;
+    const phaseKey = phase.toUpperCase().replace(/ /g,'_').replace('HISTORICAL_IMPACT_','HISTORICAL_');
     const isActive = activePhaseFilter === phaseKey;
-
     const row = document.createElement('div');
     row.className = 'flex items-center gap-3 px-2 py-2 rounded-lg cursor-pointer transition-all';
-    row.style.cssText = isActive
-      ? 'background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.25)'
-      : 'border:1px solid transparent';
+    row.style.cssText = isActive ? 'background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.25)' : 'border:1px solid transparent';
     row.setAttribute('data-phase', phaseKey);
     row.onmouseover = () => { if (!isActive) row.style.background = 'rgba(255,255,255,0.03)'; };
     row.onmouseout  = () => { if (!isActive) row.style.background = ''; };
     row.onclick = () => filterByPhase(phaseKey);
-
     row.innerHTML = `
       <div class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${color};box-shadow:0 0 6px ${color}66"></div>
-      <div class="text-xs font-medium flex-shrink-0 w-48 truncate" style="color:${isActive ? '#e2e8f0' : '#94a3b8'}" title="${phase}">${phase}</div>
+      <div class="text-xs font-medium flex-shrink-0 w-48 truncate" style="color:${isActive?'#e2e8f0':'#94a3b8'}" title="${phase}">${phase}</div>
       <div class="flex-1 rounded-full overflow-hidden" style="background:rgba(255,255,255,0.04);height:6px">
         <div class="phase-bar-fill h-full rounded-full" style="width:${barPct}%;background:linear-gradient(90deg,${color}cc,${color})"></div>
       </div>
       <div class="text-right flex-shrink-0 w-20 flex items-center justify-end gap-1.5">
-        <span class="font-bold" style="color:${count > 0 ? '#e2e8f0' : '#334155'}">${count}</span>
+        <span class="font-bold" style="color:${count>0?'#e2e8f0':'#334155'}">${count}</span>
         <span class="text-xs" style="color:#334155">${pct}%</span>
-      </div>
-    `;
+      </div>`;
     el.appendChild(row);
   });
 }
@@ -495,42 +617,40 @@ function filterByPhase(phaseKey) {
   renderPhaseChart(cachedPhaseData);
 }
 
-// ── Agent Status Panel ─────────────────────────────────────────────────────
+// ── Agent Panel (Dashboard) ────────────────────────────────────────────────────
 async function loadAgents() {
   try {
     const agents = await api('/api/v1/agents');
     const activeCount = agents.filter(a => a.status === 'ACTIVE').length;
     document.getElementById('agents-active-badge').textContent = activeCount + ' active';
-
     const el = document.getElementById('agents-list');
     el.innerHTML = agents.map(a => {
       const active = a.status === 'ACTIVE';
       return `
         <div class="flex items-center justify-between px-3 py-2 rounded-lg transition-colors" style="border:1px solid transparent" onmouseover="this.style.background='rgba(59,130,246,0.05)'" onmouseout="this.style.background=''">
           <div class="flex items-center gap-2.5">
-            <div class="w-1.5 h-1.5 rounded-full flex-shrink-0" style="background:${active ? '#34d399' : '#334155'}${active ? ';box-shadow:0 0 6px #34d39966' : ''}"></div>
+            <div class="w-1.5 h-1.5 rounded-full flex-shrink-0" style="background:${active?'#34d399':'#334155'}${active?';box-shadow:0 0 6px #34d39966':''}"></div>
             <div>
-              <div class="text-xs font-semibold" style="color:${active ? '#e2e8f0' : '#64748b'}">${a.agentId}</div>
+              <div class="text-xs font-semibold" style="color:${active?'#e2e8f0':'#64748b'}">${a.agentId}</div>
               <div class="text-xs truncate max-w-32" style="color:#334155;font-size:10px" title="${a.name}">${a.name}</div>
             </div>
           </div>
           <div class="flex items-center gap-1.5">
             ${a.queueDepth > 0 ? `<span class="text-xs px-1.5 py-0.5 rounded font-medium" style="background:rgba(245,158,11,0.15);color:#fbbf24">${a.queueDepth}</span>` : ''}
-            <span class="text-xs font-medium" style="color:${active ? '#34d399' : '#334155'}">${a.status}</span>
+            <span class="text-xs font-medium" style="color:${active?'#34d399':'#334155'}">${a.status}</span>
           </div>
         </div>`;
     }).join('');
   } catch(e) { console.warn('Agents:', e); }
 }
 
-// ── Concerns Grid ──────────────────────────────────────────────────────────
+// ── Concerns Grid (Dashboard) ──────────────────────────────────────────────────
 async function loadConcerns() {
   const params = new URLSearchParams({ page: currentPage, pageSize: 10, sortBy: 'agingDays', sortOrder: 'desc' });
   if (currentFilters.phase) params.set('phase', currentFilters.phase);
   if (currentFilters.priority) params.set('priority', currentFilters.priority);
   if (currentFilters.agingStatus) params.set('agingStatus', currentFilters.agingStatus);
   if (currentFilters.search) params.set('search', currentFilters.search);
-
   try {
     const result = await api('/api/v1/concerns?' + params);
     document.getElementById('grid-count-badge').textContent = result.pagination.totalCount + ' total';
@@ -545,136 +665,365 @@ function renderTable(rows) {
     tbody.innerHTML = `<tr><td colspan="10" class="text-center py-10 text-xs" style="color:#334155">No concerns match the current filters.</td></tr>`;
     return;
   }
-
-  tbody.innerHTML = rows.map(c => {
-    // Aging indicator
-    const agingIco = c.agingStatus === 'CRITICAL'
-      ? `<svg viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px;color:#ef4444;filter:drop-shadow(0 0 4px #ef444488)"><path d="M12 2L2 7v10l10 5 10-5V7L12 2z"/></svg>`
-      : c.agingStatus === 'WARNING'
-      ? `<svg viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px;color:#f59e0b;filter:drop-shadow(0 0 3px #f59e0b66)"><path d="M12 2L2 7v10l10 5 10-5V7L12 2z"/></svg>`
-      : `<span style="color:#1e3a5f;font-size:14px">⬡</span>`;
-
-    // Phase badge
-    const phaseLabel = PHASE_LABELS[c.phase] || c.phase || '—';
-    const phaseColor = PHASE_COLORS[c.phase] || '#475569';
-
-    // SubPhase
-    const spLabel = SUBPHASE_LABELS[c.subPhase] || (c.subPhase || '—').replace(/_/g, ' ');
-
-    // Priority badge
-    const priColors = { P1:['#fca5a5','#450a0a'], P2:['#fed7aa','#431407'], P3:['#93c5fd','#0c1a47'], P4:['#94a3b8','#0f172a'] };
-    const [pc, pb] = priColors[c.priority] || ['#94a3b8','#0f172a'];
-
-    // Aging text
-    const agingColor = c.agingDays >= 30 ? '#f87171' : c.agingDays >= 15 ? '#fbbf24' : '#64748b';
-
-    return `<tr class="concern-row" style="border-bottom:1px solid rgba(30,58,95,0.5)">
-      <td class="px-4 py-3">${agingIco}</td>
-      <td class="px-4 py-3">
-        <button class="font-mono font-semibold hover:underline" style="color:#60a5fa;font-size:11px" onclick="showDetail('${c.id}')">${c.id}</button>
-      </td>
-      <td class="px-4 py-3 max-w-48">
-        <p class="truncate" style="color:#cbd5e1;font-size:12px" title="${esc(c.title)}">${esc(c.title) || '—'}</p>
-      </td>
-      <td class="px-4 py-3">
-        <span class="badge" style="background:${phaseColor}18;color:${phaseColor};border:1px solid ${phaseColor}30;font-size:10px">${phaseLabel}</span>
-      </td>
-      <td class="px-4 py-3">
-        <span style="color:#475569;font-size:11px">${spLabel}</span>
-      </td>
-      <td class="px-4 py-3">
-        <span class="badge font-bold" style="background:${pb};color:${pc};font-size:10px">${c.priority || '—'}</span>
-      </td>
-      <td class="px-4 py-3" style="color:#475569;font-size:11px">${c.l0DataDomain || '—'}</td>
-      <td class="px-4 py-3" style="color:#334155;font-size:11px">${c.assignmentArea || '—'}</td>
-      <td class="px-4 py-3">
-        <span class="font-semibold" style="color:${agingColor};font-size:11px">${c.agingDays}d</span>
-      </td>
-      <td class="px-4 py-3 text-center">
-        ${c.phase === 'CLOSED' ? `<span style="color:#334155;font-size:11px">Closed</span>` : `
-        <button onclick="runAnalysis('${c.id}','${esc(c.title).replace(/'/g,"\\'")}','${c.phase}')"
-          ${isRunning ? 'disabled' : ''}
-          class="text-xs font-semibold px-3 py-1 rounded-md transition-all"
-          style="background:linear-gradient(135deg,${c.phase==='RCA'?'rgba(5,150,105,0.8),rgba(16,185,129,0.8)':c.phase==='IMPACT_ASSESSMENT'?'rgba(180,83,9,0.8),rgba(217,119,6,0.8)':'rgba(29,78,216,0.8),rgba(79,70,229,0.8)'});color:#bfdbfe;border:1px solid rgba(59,130,246,0.3)"
-          onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
-          ▶ ${c.phase==='RCA'?'Run RCA':c.phase==='IMPACT_ASSESSMENT'?'Run Impact':'Analyze'}
-        </button>`}
-      </td>
-    </tr>`;
-  }).join('');
+  tbody.innerHTML = rows.map(c => buildConcernRow(c)).join('');
 }
 
 function renderPagination(p) {
   const from = p.page * p.pageSize + 1;
-  const to = Math.min((p.page + 1) * p.pageSize, p.totalCount);
-  document.getElementById('pagination-info').textContent =
-    `${from}–${to} of ${p.totalCount} concerns`;
-
+  const to = Math.min((p.page+1)*p.pageSize, p.totalCount);
+  document.getElementById('pagination-info').textContent = `${from}–${to} of ${p.totalCount} concerns`;
   const ctrl = document.getElementById('pagination-controls');
   ctrl.innerHTML = '';
-
-  const prevBtn = mkBtn('← Prev', p.page === 0, () => { currentPage--; loadConcerns(); });
-  ctrl.appendChild(prevBtn);
-
-  const start = Math.max(0, p.page - 2);
-  const end = Math.min(p.totalPages - 1, start + 4);
+  ctrl.appendChild(mkBtn('← Prev', p.page === 0, () => { currentPage--; loadConcerns(); }));
+  const start = Math.max(0, p.page-2), end = Math.min(p.totalPages-1, start+4);
   for (let i = start; i <= end; i++) {
     const active = i === p.page;
     const b = document.createElement('button');
-    b.textContent = i + 1;
-    b.style.cssText = `padding:3px 10px;border-radius:6px;font-size:11px;cursor:pointer;transition:all 0.15s;${active ? 'background:#1d4ed8;color:#bfdbfe;' : 'background:rgba(30,64,175,0.1);color:#475569;'}`;
-    if (!active) {
-      b.onmouseover = () => b.style.background = 'rgba(30,64,175,0.25)';
-      b.onmouseout  = () => b.style.background = 'rgba(30,64,175,0.1)';
-    }
-    const pg = i;
-    b.onclick = () => { currentPage = pg; loadConcerns(); };
+    b.textContent = i+1;
+    b.style.cssText = `padding:3px 10px;border-radius:6px;font-size:11px;cursor:pointer;transition:all 0.15s;${active?'background:#1d4ed8;color:#bfdbfe;':'background:rgba(30,64,175,0.1);color:#475569;'}`;
+    if (!active) { b.onmouseover = () => b.style.background='rgba(30,64,175,0.25)'; b.onmouseout = () => b.style.background='rgba(30,64,175,0.1)'; }
+    const pg = i; b.onclick = () => { currentPage = pg; loadConcerns(); };
     ctrl.appendChild(b);
   }
-
-  ctrl.appendChild(mkBtn('Next →', p.page >= p.totalPages - 1, () => { currentPage++; loadConcerns(); }));
+  ctrl.appendChild(mkBtn('Next →', p.page >= p.totalPages-1, () => { currentPage++; loadConcerns(); }));
 }
 
 function mkBtn(label, disabled, fn) {
   const b = document.createElement('button');
-  b.textContent = label;
-  b.disabled = disabled;
+  b.textContent = label; b.disabled = disabled;
   b.style.cssText = `padding:3px 10px;border-radius:6px;font-size:11px;cursor:${disabled?'not-allowed':'pointer'};transition:all 0.15s;background:rgba(30,64,175,0.1);color:${disabled?'#1e3a5f':'#475569'}`;
-  if (!disabled) {
-    b.onmouseover = () => b.style.background = 'rgba(30,64,175,0.25)';
-    b.onmouseout  = () => b.style.background = 'rgba(30,64,175,0.1)';
-    b.onclick = fn;
-  }
+  if (!disabled) { b.onmouseover = () => b.style.background='rgba(30,64,175,0.25)'; b.onmouseout = () => b.style.background='rgba(30,64,175,0.1)'; b.onclick = fn; }
   return b;
 }
 
-// ── Agent Messages ─────────────────────────────────────────────────────────
+// ── Shared concern row builder ─────────────────────────────────────────────────
+function buildConcernRow(c) {
+  const agingIco = c.agingStatus === 'CRITICAL'
+    ? `<svg viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px;color:#ef4444;filter:drop-shadow(0 0 4px #ef444488)"><path d="M12 2L2 7v10l10 5 10-5V7L12 2z"/></svg>`
+    : c.agingStatus === 'WARNING'
+    ? `<svg viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px;color:#f59e0b;filter:drop-shadow(0 0 3px #f59e0b66)"><path d="M12 2L2 7v10l10 5 10-5V7L12 2z"/></svg>`
+    : `<span style="color:#1e3a5f;font-size:14px">⬡</span>`;
+  const phaseLabel = PHASE_LABELS[c.phase] || c.phase || '—';
+  const phaseColor = PHASE_COLORS[c.phase] || '#475569';
+  const spLabel = SUBPHASE_LABELS[c.subPhase] || (c.subPhase||'—').replace(/_/g,' ');
+  const priColors = { P1:['#fca5a5','#450a0a'], P2:['#fed7aa','#431407'], P3:['#93c5fd','#0c1a47'], P4:['#94a3b8','#0f172a'] };
+  const [pc, pb] = priColors[c.priority] || ['#94a3b8','#0f172a'];
+  const agingColor = c.agingDays >= 30 ? '#f87171' : c.agingDays >= 15 ? '#fbbf24' : '#64748b';
+  const btnGrad = c.phase==='RCA' ? 'rgba(5,150,105,0.8),rgba(16,185,129,0.8)' : c.phase==='IMPACT_ASSESSMENT' ? 'rgba(180,83,9,0.8),rgba(217,119,6,0.8)' : 'rgba(29,78,216,0.8),rgba(79,70,229,0.8)';
+  const btnLabel = c.phase==='RCA' ? 'Run RCA' : c.phase==='IMPACT_ASSESSMENT' ? 'Run Impact' : 'Analyze';
+  return `<tr class="concern-row" style="border-bottom:1px solid rgba(30,58,95,0.5)">
+    <td class="px-4 py-3">${agingIco}</td>
+    <td class="px-4 py-3"><button class="font-mono font-semibold hover:underline" style="color:#60a5fa;font-size:11px" onclick="showDetail('${c.id}')">${c.id}</button></td>
+    <td class="px-4 py-3 max-w-48"><p class="truncate" style="color:#cbd5e1;font-size:12px" title="${esc(c.title)}">${esc(c.title)||'—'}</p></td>
+    <td class="px-4 py-3"><span class="badge" style="background:${phaseColor}18;color:${phaseColor};border:1px solid ${phaseColor}30;font-size:10px">${phaseLabel}</span></td>
+    <td class="px-4 py-3"><span style="color:#475569;font-size:11px">${spLabel}</span></td>
+    <td class="px-4 py-3"><span class="badge font-bold" style="background:${pb};color:${pc};font-size:10px">${c.priority||'—'}</span></td>
+    <td class="px-4 py-3" style="color:#475569;font-size:11px">${c.l0DataDomain||'—'}</td>
+    <td class="px-4 py-3" style="color:#334155;font-size:11px">${c.assignmentArea||'—'}</td>
+    <td class="px-4 py-3"><span class="font-semibold" style="color:${agingColor};font-size:11px">${c.agingDays}d</span></td>
+    <td class="px-4 py-3 text-center">
+      ${c.phase === 'CLOSED'
+        ? `<span style="color:#334155;font-size:11px">Closed</span>`
+        : `<button onclick="runAnalysis('${c.id}','${esc(c.title).replace(/'/g,"\\'")}','${c.phase}')"
+            ${isRunning ? 'disabled' : ''}
+            class="text-xs font-semibold px-3 py-1 rounded-md transition-all"
+            style="background:linear-gradient(135deg,${btnGrad});color:#bfdbfe;border:1px solid rgba(59,130,246,0.3)"
+            onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+            ▶ ${btnLabel}
+          </button>`}
+    </td>
+  </tr>`;
+}
+
+// ── Agent Messages (Dashboard) ─────────────────────────────────────────────────
 async function loadMessages() {
   try {
     const msgs = await api('/api/v1/agents/messages?limit=30');
     const el = document.getElementById('agent-log');
     if (!msgs || msgs.length === 0) return;
-    el.innerHTML = msgs.map(m => {
-      const color = MSG_TYPE_COLORS[m.messageType] || '#64748b';
-      const ts = m.timestamp ? new Date(m.timestamp).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'}) : '';
-      return `<div class="flex items-center gap-2 py-1" style="border-bottom:1px solid rgba(30,58,95,0.3)">
-        <span style="color:#1e3a5f;font-size:10px;min-width:56px;flex-shrink:0">${ts}</span>
-        <span style="color:#334155;font-size:11px;flex-shrink:0">${m.fromAgent||'?'}</span>
-        <span style="color:#1e3a5f;font-size:10px">→</span>
-        <span style="color:#334155;font-size:11px;flex-shrink:0">${m.toAgent||'?'}</span>
-        <span style="color:${color};font-size:10px;font-weight:600;flex-shrink:0">${m.messageType||''}</span>
-        <span style="color:#1d4ed8;font-size:10px;flex-shrink:0">DC-${m.dataConcernId||''}</span>
-      </div>`;
-    }).join('');
+    el.innerHTML = msgs.map(m => buildMsgRow(m)).join('');
   } catch(e) {}
 }
 
-// ── Run Analysis (phase-aware: Intake → Orch → RCA → Orch → Impact → Orch) ─
+function buildMsgRow(m) {
+  const color = MSG_TYPE_COLORS[m.messageType] || '#64748b';
+  const ts = m.timestamp ? new Date(m.timestamp).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'}) : '';
+  return `<div class="flex items-center gap-2 py-1" style="border-bottom:1px solid rgba(30,58,95,0.3)">
+    <span style="color:#1e3a5f;font-size:10px;min-width:56px;flex-shrink:0">${ts}</span>
+    <span style="color:#334155;font-size:11px;flex-shrink:0">${m.fromAgent||'?'}</span>
+    <span style="color:#1e3a5f;font-size:10px">→</span>
+    <span style="color:#334155;font-size:11px;flex-shrink:0">${m.toAgent||'?'}</span>
+    <span style="color:${color};font-size:10px;font-weight:600;flex-shrink:0">${m.messageType||''}</span>
+    <span style="color:#1d4ed8;font-size:10px;flex-shrink:0">${m.dataConcernId ? 'DC-'+m.dataConcernId : ''}</span>
+  </div>`;
+}
+
+// ── Filters (Dashboard) ────────────────────────────────────────────────────────
+function applyFilters() {
+  currentFilters.phase      = document.getElementById('filter-phase').value;
+  currentFilters.priority   = document.getElementById('filter-priority').value;
+  currentFilters.agingStatus = document.getElementById('filter-aging').value;
+  activePhaseFilter = currentFilters.phase;
+  currentPage = 0;
+  loadConcerns();
+  renderPhaseChart(cachedPhaseData);
+}
+
+function clearFilters() {
+  ['filter-phase','filter-priority','filter-aging'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('filter-search').value = '';
+  currentFilters = {}; activePhaseFilter = ''; currentPage = 0;
+  loadConcerns(); renderPhaseChart(cachedPhaseData);
+}
+
+function debounceSearch() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    currentFilters.search = document.getElementById('filter-search').value.trim();
+    currentPage = 0; loadConcerns();
+  }, 280);
+}
+
+// ══════════════════════════════════════════════════════════
+// CONCERNS TAB
+// ══════════════════════════════════════════════════════════
+let ctPage = 0, ctFilters = {}, ctSearchTimer = null;
+
+async function loadConcernsFull() {
+  const params = new URLSearchParams({ page: ctPage, pageSize: 15, sortBy: 'agingDays', sortOrder: 'desc' });
+  if (ctFilters.phase)       params.set('phase', ctFilters.phase);
+  if (ctFilters.priority)    params.set('priority', ctFilters.priority);
+  if (ctFilters.agingStatus) params.set('agingStatus', ctFilters.agingStatus);
+  if (ctFilters.search)      params.set('search', ctFilters.search);
+  try {
+    const result = await api('/api/v1/concerns?' + params);
+    document.getElementById('ct-grid-count-badge').textContent = result.pagination.totalCount + ' total';
+    document.getElementById('ct-total-badge').textContent = result.pagination.totalCount + ' total';
+    const tbody = document.getElementById('ct-concerns-tbody');
+    if (!result.data || result.data.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="10" class="text-center py-10 text-xs" style="color:#334155">No concerns match.</td></tr>`;
+    } else {
+      tbody.innerHTML = result.data.map(c => buildConcernRow(c)).join('');
+    }
+    ctRenderPagination(result.pagination);
+  } catch(e) { console.warn('ConcernsFull:', e); }
+}
+
+function ctRenderPagination(p) {
+  const from = p.page * p.pageSize + 1;
+  const to = Math.min((p.page+1)*p.pageSize, p.totalCount);
+  document.getElementById('ct-pagination-info').textContent = `${from}–${to} of ${p.totalCount} concerns`;
+  const ctrl = document.getElementById('ct-pagination-controls');
+  ctrl.innerHTML = '';
+  ctrl.appendChild(mkBtn('← Prev', p.page === 0, () => { ctPage--; loadConcernsFull(); }));
+  const start = Math.max(0, p.page-2), end = Math.min(p.totalPages-1, start+4);
+  for (let i = start; i <= end; i++) {
+    const active = i === p.page;
+    const b = document.createElement('button');
+    b.textContent = i+1;
+    b.style.cssText = `padding:3px 10px;border-radius:6px;font-size:11px;cursor:pointer;transition:all 0.15s;${active?'background:#1d4ed8;color:#bfdbfe;':'background:rgba(30,64,175,0.1);color:#475569;'}`;
+    if (!active) { b.onmouseover = () => b.style.background='rgba(30,64,175,0.25)'; b.onmouseout = () => b.style.background='rgba(30,64,175,0.1)'; }
+    const pg = i; b.onclick = () => { ctPage = pg; loadConcernsFull(); };
+    ctrl.appendChild(b);
+  }
+  ctrl.appendChild(mkBtn('Next →', p.page >= p.totalPages-1, () => { ctPage++; loadConcernsFull(); }));
+}
+
+function ctApplyFilters() {
+  ctFilters.phase      = document.getElementById('ct-filter-phase').value;
+  ctFilters.priority   = document.getElementById('ct-filter-priority').value;
+  ctFilters.agingStatus = document.getElementById('ct-filter-aging').value;
+  ctPage = 0; loadConcernsFull();
+}
+
+function ctClearFilters() {
+  ['ct-filter-phase','ct-filter-priority','ct-filter-aging'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('ct-filter-search').value = '';
+  ctFilters = {}; ctPage = 0; loadConcernsFull();
+}
+
+function ctDebounceSearch() {
+  clearTimeout(ctSearchTimer);
+  ctSearchTimer = setTimeout(() => {
+    ctFilters.search = document.getElementById('ct-filter-search').value.trim();
+    ctPage = 0; loadConcernsFull();
+  }, 280);
+}
+
+// ══════════════════════════════════════════════════════════
+// AGENTS TAB
+// ══════════════════════════════════════════════════════════
+async function loadAgentsFull() {
+  try {
+    const [agents, msgs] = await Promise.all([
+      api('/api/v1/agents'),
+      api('/api/v1/agents/messages?limit=50')
+    ]);
+
+    const activeCount = agents.filter(a => a.status === 'ACTIVE').length;
+    document.getElementById('at-active-count').textContent = activeCount + ' active';
+
+    const grid = document.getElementById('at-agents-grid');
+    grid.innerHTML = agents.map(a => {
+      const active = a.status === 'ACTIVE';
+      const role = AGENT_ROLE[a.agentId] || a.name;
+      const queueColor = a.queueDepth > 5 ? '#f87171' : a.queueDepth > 0 ? '#fbbf24' : '#475569';
+      const initials = a.agentId || '?';
+      return `
+        <div class="glass glass-hover rounded-xl p-5 transition-all">
+          <div class="flex items-start justify-between mb-4">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-xl flex items-center justify-center font-bold text-sm" style="background:${active?'rgba(59,130,246,0.15)':'rgba(30,41,59,0.6)'};color:${active?'#60a5fa':'#475569'}">
+                ${initials.replace('AGT-','')}
+              </div>
+              <div>
+                <div class="text-white font-bold text-sm">${a.agentId}</div>
+                <div class="text-xs mt-0.5" style="color:#475569">${role}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 pt-0.5">
+              <div class="w-2 h-2 rounded-full ${active?'pulse-dot':''}" style="background:${active?'#34d399':'#334155'}${active?';box-shadow:0 0 6px #34d39966':''}"></div>
+              <span class="text-xs font-semibold" style="color:${active?'#34d399':'#475569'}">${a.status}</span>
+            </div>
+          </div>
+          <div class="space-y-2 pt-3" style="border-top:1px solid rgba(30,58,95,0.5)">
+            <div class="flex items-center justify-between">
+              <span class="text-xs" style="color:#475569">Queue Depth</span>
+              <span class="text-xs font-bold" style="color:${queueColor}">${a.queueDepth ?? 0}</span>
+            </div>
+            ${a.lastActivity ? `
+            <div class="flex items-center justify-between">
+              <span class="text-xs" style="color:#475569">Last Active</span>
+              <span class="text-xs" style="color:#334155">${new Date(a.lastActivity).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span>
+            </div>` : ''}
+          </div>
+        </div>`;
+    }).join('');
+
+    const log = document.getElementById('at-agent-log');
+    if (!msgs || msgs.length === 0) {
+      log.innerHTML = `<div class="text-center py-4 text-xs" style="color:#334155">No agent messages yet.</div>`;
+    } else {
+      log.innerHTML = msgs.map(m => buildMsgRow(m)).join('');
+    }
+  } catch(e) { console.warn('AgentsFull:', e); }
+}
+
+// ══════════════════════════════════════════════════════════
+// ANALYTICS TAB
+// ══════════════════════════════════════════════════════════
+async function loadAnalytics() {
+  try {
+    const [metrics, phaseDist] = await Promise.all([
+      api('/api/v1/dashboard/metrics'),
+      api('/api/v1/dashboard/phase-distribution')
+    ]);
+
+    document.getElementById('an-critical').textContent = metrics.criticalAgingCount ?? '—';
+    document.getElementById('an-warning').textContent  = metrics.warningAgingCount ?? '—';
+    document.getElementById('an-sla').textContent      = (metrics.slaBreachRate7d ?? '—') + '%';
+    document.getElementById('an-cycle').textContent    = (metrics.avgCycleTimeDays ?? '—') + 'd';
+
+    renderAnPhaseChart(phaseDist);
+    renderAnAgingChart(metrics);
+
+    const priCounts = await loadPriorityCounts();
+    renderAnPriorityChart(priCounts);
+  } catch(e) { console.warn('Analytics:', e); }
+}
+
+async function loadPriorityCounts() {
+  const counts = {};
+  await Promise.all(['P1','P2','P3','P4'].map(async p => {
+    try {
+      const r = await api('/api/v1/concerns?page=0&pageSize=1&priority=' + p);
+      counts[p] = r.pagination.totalCount;
+    } catch { counts[p] = 0; }
+  }));
+  return counts;
+}
+
+function renderAnPhaseChart(dist) {
+  const max = Math.max(...Object.values(dist), 1);
+  const total = Object.values(dist).reduce((s,v) => s+v, 0);
+  const el = document.getElementById('an-phase-chart');
+  el.innerHTML = '';
+  Object.entries(dist).forEach(([phase, count]) => {
+    const color = PHASE_COLORS[phase] || '#475569';
+    const pct = total > 0 ? Math.round((count/total)*100) : 0;
+    const barPct = (count/max)*100;
+    const row = document.createElement('div');
+    row.className = 'flex items-center gap-3';
+    row.innerHTML = `
+      <div class="w-2 h-2 rounded-full flex-shrink-0" style="background:${color}"></div>
+      <div class="text-xs flex-shrink-0 w-44 truncate" style="color:#94a3b8" title="${phase}">${phase}</div>
+      <div class="flex-1 rounded-full overflow-hidden" style="background:rgba(255,255,255,0.04);height:8px">
+        <div class="phase-bar-fill h-full rounded-full" style="width:${barPct}%;background:linear-gradient(90deg,${color}cc,${color})"></div>
+      </div>
+      <div class="flex items-center gap-1.5 flex-shrink-0 w-16 justify-end">
+        <span class="font-bold text-xs" style="color:${count>0?'#e2e8f0':'#334155'}">${count}</span>
+        <span class="text-xs" style="color:#334155">${pct}%</span>
+      </div>`;
+    el.appendChild(row);
+  });
+}
+
+function renderAnPriorityChart(counts) {
+  const cfg = {
+    P1:{ label:'P1 · Critical', color:'#ef4444' },
+    P2:{ label:'P2 · High',     color:'#f59e0b' },
+    P3:{ label:'P3 · Medium',   color:'#3b82f6' },
+    P4:{ label:'P4 · Low',      color:'#64748b' },
+  };
+  const max = Math.max(...Object.values(counts), 1);
+  const el = document.getElementById('an-priority-chart');
+  el.innerHTML = '';
+  Object.entries(cfg).forEach(([pri, c]) => {
+    const count = counts[pri] || 0;
+    const barPct = (count/max)*100;
+    const row = document.createElement('div');
+    row.className = 'flex items-center gap-3';
+    row.innerHTML = `
+      <div class="w-2 h-2 rounded-full flex-shrink-0" style="background:${c.color}"></div>
+      <div class="text-xs flex-shrink-0 w-44" style="color:#94a3b8">${c.label}</div>
+      <div class="flex-1 rounded-full overflow-hidden" style="background:rgba(255,255,255,0.04);height:8px">
+        <div class="phase-bar-fill h-full rounded-full" style="width:${barPct}%;background:linear-gradient(90deg,${c.color}cc,${c.color})"></div>
+      </div>
+      <div class="flex-shrink-0 w-10 text-right">
+        <span class="font-bold text-xs" style="color:${count>0?'#e2e8f0':'#334155'}">${count}</span>
+      </div>`;
+    el.appendChild(row);
+  });
+}
+
+function renderAnAgingChart(metrics) {
+  const total   = metrics.pendingDataConcerns || 0;
+  const critical = metrics.criticalAgingCount || 0;
+  const warning  = metrics.warningAgingCount  || 0;
+  const healthy  = Math.max(0, total - critical - warning);
+  const pct = v => total > 0 ? Math.round((v/total)*100) : 0;
+  document.getElementById('an-aging-chart').innerHTML = [
+    { label:'Critical', value:critical, color:'#ef4444', bg:'rgba(239,68,68,0.08)', border:'rgba(239,68,68,0.2)', sub:'Aging > 30 days' },
+    { label:'Warning',  value:warning,  color:'#f59e0b', bg:'rgba(245,158,11,0.08)',border:'rgba(245,158,11,0.2)',sub:'Aging 15–30 days' },
+    { label:'Healthy',  value:healthy,  color:'#10b981', bg:'rgba(16,185,129,0.08)',border:'rgba(16,185,129,0.2)',sub:'Aging < 15 days'  },
+  ].map(s => `
+    <div class="rounded-xl p-5 text-center" style="background:${s.bg};border:1px solid ${s.border}">
+      <div class="text-4xl font-extrabold text-white mb-1">${s.value}</div>
+      <div class="text-xs font-bold uppercase tracking-widest mb-1" style="color:${s.color}">${s.label}</div>
+      <div class="text-xs mb-3" style="color:#475569">${s.sub}</div>
+      <div class="w-full rounded-full overflow-hidden" style="background:rgba(255,255,255,0.05);height:4px">
+        <div style="width:${pct(s.value)}%;height:4px;background:${s.color};border-radius:9999px;transition:width 1.2s cubic-bezier(0.4,0,0.2,1)"></div>
+      </div>
+      <div class="text-xs mt-1" style="color:#334155">${pct(s.value)}% of pending</div>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════════════════════
+// ANALYSIS MODAL (phase-aware)
+// ═════════════════���════════════════════════════════════════
 async function runAnalysis(id, title, phase) {
   if (isRunning) return;
   isRunning = true;
-
-  // Open modal
   document.getElementById('modal-title').textContent = 'Analyzing: DC-' + id;
   document.getElementById('modal-subtitle').textContent = title;
   document.getElementById('modal-output').innerHTML = '';
@@ -684,20 +1033,13 @@ async function runAnalysis(id, title, phase) {
   document.getElementById('modal-status-text').style.color = '#60a5fa';
   document.getElementById('modal-indicator').style.background = '#3b82f6';
   document.getElementById('modal').classList.remove('hidden');
-
   if (currentSSE) { currentSSE.close(); currentSSE = null; }
-
   try {
     const p = (phase || 'INTAKE').toUpperCase();
-
-    if (p === 'INTAKE' || p === 'INTAKE_SCREEN') {
-      await runIntakeStep(id);
-    } else if (p === 'RCA') {
-      await runRcaStep(id);
-    } else if (p === 'IMPACT_ASSESSMENT') {
-      await runImpactStep(id);
-    } else {
-      // For any other phase run the Orchestrator directly
+    if (p === 'INTAKE' || p === 'INTAKE_SCREEN') await runIntakeStep(id);
+    else if (p === 'RCA') await runRcaStep(id);
+    else if (p === 'IMPACT_ASSESSMENT') await runImpactStep(id);
+    else {
       appendText('┌─ AGT-001  ORCHESTRATOR AGENT ──────────────────────────────┐\n');
       appendText('│  Evaluating current phase → APPROVE / REVISE / ESCALATE   │\n');
       appendText('└─────────────────────────────────────────────────────────────┘\n\n');
@@ -722,28 +1064,20 @@ async function runIntakeStep(id) {
   appendText('│  Validating metadata → Classifying domain → Deduplication │\n');
   appendText('│  Calculating SLA → Recording screening result              │\n');
   appendText('└─────────────────────────────────────────────────────────────┘\n\n');
-
   const r = await fetch('/api/v1/concerns/' + id + '/intake', { method: 'POST' });
   const intake = await r.json();
-
   appendText(intake.analysis || 'Screening complete.\n');
-  appendText('\n\n');
-  appendText('✓ Sub-phase:  ' + (intake.subPhase || '—') + '\n');
-  appendText('✓ Status:     ' + (intake.status || '—') + '\n');
-  appendText('✓ Screening:  ' + (intake.screeningResultId || 'recorded') + '\n');
-  appendText('\n\n');
+  appendText('\n\n✓ Sub-phase:  ' + (intake.subPhase||'—') + '\n');
+  appendText('✓ Status:     ' + (intake.status||'—') + '\n');
+  appendText('✓ Screening:  ' + (intake.screeningResultId||'recorded') + '\n\n\n');
   appendText('┌─ AGT-001  ORCHESTRATOR AGENT ──────────────────────────────┐\n');
   appendText('│  Evaluating output quality → APPROVE / REVISE / ESCALATE  │\n');
   appendText('└─────────────────────────────────────────────────────────────┘\n\n');
-
   document.getElementById('modal-status-text').textContent = 'Orchestrating…';
   document.getElementById('modal-status-text').style.color = '#a78bfa';
   document.getElementById('modal-indicator').style.background = '#8b5cf6';
-
   streamAgent(id, '/api/v1/concerns/' + id + '/orchestrate/stream', 'Orchestrator', () => {
-    finishModal(true);
-    setTimeout(() => { refreshAll(); loadMessages(); }, 800);
-    isRunning = false;
+    finishModal(true); setTimeout(() => { refreshAll(); loadMessages(); }, 800); isRunning = false;
   });
 }
 
@@ -753,25 +1087,18 @@ async function runRcaStep(id) {
   appendText('│  Building causal chain → Detecting systemic issues          │\n');
   appendText('│  Recording RCA report                                        │\n');
   appendText('└─────────────────────────────────────────────────────────────┘\n\n');
-
   document.getElementById('modal-status-text').textContent = 'RCA in progress…';
   document.getElementById('modal-status-text').style.color = '#34d399';
   document.getElementById('modal-indicator').style.background = '#10b981';
-
   streamAgent(id, '/api/v1/concerns/' + id + '/rca/stream', 'RCA Agent', async () => {
-    appendText('\n\n');
-    appendText('┌─ AGT-001  ORCHESTRATOR AGENT ──────────────────────────────┐\n');
+    appendText('\n\n┌─ AGT-001  ORCHESTRATOR AGENT ──────────────────────────────┐\n');
     appendText('│  Reviewing RCA report → APPROVE transition to Impact       │\n');
     appendText('└─────────────────────────────────────────────────────────────┘\n\n');
-
     document.getElementById('modal-status-text').textContent = 'Orchestrating…';
     document.getElementById('modal-status-text').style.color = '#a78bfa';
     document.getElementById('modal-indicator').style.background = '#8b5cf6';
-
     streamAgent(id, '/api/v1/concerns/' + id + '/orchestrate/stream', 'Orchestrator', () => {
-      finishModal(true);
-      setTimeout(() => { refreshAll(); loadMessages(); }, 800);
-      isRunning = false;
+      finishModal(true); setTimeout(() => { refreshAll(); loadMessages(); }, 800); isRunning = false;
     });
   });
 }
@@ -782,60 +1109,42 @@ async function runImpactStep(id) {
   appendText('│  Evaluating regulatory exposure → Estimating financial risk  │\n');
   appendText('│  Recording Impact Assessment                                  │\n');
   appendText('└─────────────────────────────────────────────────────────────┘\n\n');
-
   document.getElementById('modal-status-text').textContent = 'Impact Assessment…';
   document.getElementById('modal-status-text').style.color = '#f59e0b';
   document.getElementById('modal-indicator').style.background = '#d97706';
-
   streamAgent(id, '/api/v1/concerns/' + id + '/impact/stream', 'Impact Agent', async () => {
-    appendText('\n\n');
-    appendText('┌─ AGT-001  ORCHESTRATOR AGENT ──────────────────────────────┐\n');
+    appendText('\n\n┌─ AGT-001  ORCHESTRATOR AGENT ──────────────────────────────┐\n');
     appendText('│  Reviewing impact score → APPROVE / ESCALATE to human     │\n');
     appendText('└─────────────────────────────────────────────────────────────┘\n\n');
-
     document.getElementById('modal-status-text').textContent = 'Orchestrating…';
     document.getElementById('modal-status-text').style.color = '#a78bfa';
     document.getElementById('modal-indicator').style.background = '#8b5cf6';
-
     streamAgent(id, '/api/v1/concerns/' + id + '/orchestrate/stream', 'Orchestrator', () => {
-      finishModal(true);
-      setTimeout(() => { refreshAll(); loadMessages(); }, 800);
-      isRunning = false;
+      finishModal(true); setTimeout(() => { refreshAll(); loadMessages(); }, 800); isRunning = false;
     });
   });
 }
 
 function streamAgent(id, url, agentLabel, onComplete) {
   currentSSE = new EventSource(url);
-
   currentSSE.onmessage = ev => {
     const text = ev.data || '';
-    if (text.includes('calling:') || text.includes('Agent calling:')) {
-      appendToolCall(text);
-    } else {
-      appendText(text);
-    }
+    if (text.includes('calling:') || text.includes('Agent calling:')) appendToolCall(text);
+    else appendText(text);
   };
-
-  currentSSE.onerror = () => {
-    currentSSE.close();
-    currentSSE = null;
-    if (onComplete) onComplete();
-  };
+  currentSSE.onerror = () => { currentSSE.close(); currentSSE = null; if (onComplete) onComplete(); };
 }
 
 function appendText(text) {
-  const el = document.getElementById('modal-output');
-  el.insertAdjacentText('beforeend', text);
+  document.getElementById('modal-output').insertAdjacentText('beforeend', text);
   document.getElementById('modal-scroll').scrollTop = 9999;
 }
 
 function appendToolCall(text) {
-  const el = document.getElementById('modal-output');
   const div = document.createElement('div');
   div.className = 'tool-call';
   div.textContent = text.replace(/\*\*/g, '');
-  el.appendChild(div);
+  document.getElementById('modal-output').appendChild(div);
   document.getElementById('modal-scroll').scrollTop = 9999;
 }
 
@@ -857,61 +1166,28 @@ function closeModal() {
   document.getElementById('modal').classList.add('hidden');
 }
 
-document.getElementById('modal').addEventListener('click', e => { if (e.target === document.getElementById('modal')) closeModal(); });
+document.getElementById('modal').addEventListener('click', e => {
+  if (e.target === document.getElementById('modal')) closeModal();
+});
 
-// ── Concern Detail ─────────────────────────────────────────────────────────
+// ── Concern Detail ─────────────────────────────────────────────────────────────
 async function showDetail(id) {
   try {
     const c = await api('/api/v1/concerns/' + id);
-    const lines = [
-      `Concern: ${c.id}`,
-      `Title: ${c.title}`,
-      `Phase: ${PHASE_LABELS[c.phase] || c.phase} / ${SUBPHASE_LABELS[c.subPhase] || c.subPhase}`,
-      `Status: ${c.status}`,
-      `Priority: ${c.priority}  |  Aging: ${c.agingDays} days (${c.agingStatus})`,
-      `Domain: ${c.l0DataDomain} → ${c.l1DataDomain}`,
-      `Assignment: ${c.assignmentArea}`,
-      `Assigned To: ${c.assignedTo || 'Unassigned'}`,
+    alert([
+      `Concern: ${c.id}`, `Title: ${c.title}`,
+      `Phase: ${PHASE_LABELS[c.phase]||c.phase} / ${SUBPHASE_LABELS[c.subPhase]||c.subPhase}`,
+      `Status: ${c.status}`, `Priority: ${c.priority}  |  Aging: ${c.agingDays} days (${c.agingStatus})`,
+      `Domain: ${c.l0DataDomain} → ${c.l1DataDomain}`, `Assignment: ${c.assignmentArea}`,
+      `Assigned To: ${c.assignedTo||'Unassigned'}`,
       `SLA Due: ${c.slaDueDate ? new Date(c.slaDueDate).toLocaleDateString() : 'N/A'}`,
       `Created: ${c.createdAt ? new Date(c.createdAt).toLocaleDateString() : 'N/A'}`,
-      ``,
-      c.description || '',
-    ];
-    alert(lines.join('\n'));
+      ``, c.description || '',
+    ].join('\n'));
   } catch(e) {}
 }
 
-// ── Filters ────────────────────────────────────────────────────────────────
-function applyFilters() {
-  currentFilters.phase     = document.getElementById('filter-phase').value;
-  currentFilters.priority  = document.getElementById('filter-priority').value;
-  currentFilters.agingStatus = document.getElementById('filter-aging').value;
-  activePhaseFilter = currentFilters.phase;
-  currentPage = 0;
-  loadConcerns();
-  renderPhaseChart(cachedPhaseData);
-}
-
-function clearFilters() {
-  ['filter-phase','filter-priority','filter-aging'].forEach(id => document.getElementById(id).value = '');
-  document.getElementById('filter-search').value = '';
-  currentFilters = {};
-  activePhaseFilter = '';
-  currentPage = 0;
-  loadConcerns();
-  renderPhaseChart(cachedPhaseData);
-}
-
-function debounceSearch() {
-  clearTimeout(searchTimer);
-  searchTimer = setTimeout(() => {
-    currentFilters.search = document.getElementById('filter-search').value.trim();
-    currentPage = 0;
-    loadConcerns();
-  }, 280);
-}
-
-// ── Utilities ──────────────────────────────────────────────────────────────
+// ── Utilities ──────────────────────────────────────────────────────────────────
 async function api(url) {
   const r = await fetch(url);
   if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -922,11 +1198,11 @@ function countUp(id, target) {
   const el = document.getElementById(id);
   const from = parseInt(el.textContent) || 0;
   if (from === target) return;
-  const steps = 25, inc = (target - from) / steps;
+  const steps = 25, inc = (target-from)/steps;
   let s = 0;
   const t = setInterval(() => {
     s++;
-    el.textContent = Math.round(from + inc * s);
+    el.textContent = Math.round(from + inc*s);
     if (s >= steps) { el.textContent = target; clearInterval(t); }
   }, 25);
 }
